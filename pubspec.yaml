@@ -71,7 +71,7 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/logo/
+    - assets/logo/cts_logo.png
 
   fonts:
     - family: PublicSans

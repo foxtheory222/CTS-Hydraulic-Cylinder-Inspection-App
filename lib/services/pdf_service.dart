@@ -178,7 +178,7 @@ class PdfService {
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
               if (logo != null)
-                pw.Image(logo, width: 120, height: 48, fit: pw.BoxFit.contain)
+                pw.Image(logo, width: 150, height: 60, fit: pw.BoxFit.contain)
               else
                 pw.Text(
                   'CTS',

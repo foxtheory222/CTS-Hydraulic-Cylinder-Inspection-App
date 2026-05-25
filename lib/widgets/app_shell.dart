@@ -16,12 +16,12 @@ class AppHeader extends StatelessWidget {
         children: [
           Image.asset(
             logoAssetPath,
-            width: 120,
-            height: 44,
+            width: 180,
+            height: 72,
             fit: BoxFit.contain,
             errorBuilder: (context, error, stackTrace) => Container(
-              width: 120,
-              height: 44,
+              width: 180,
+              height: 72,
               alignment: Alignment.centerLeft,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
