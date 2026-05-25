@@ -140,6 +140,10 @@ class PdfService {
       final data = await rootBundle.load(logoAssetPath);
       return pw.MemoryImage(data.buffer.asUint8List());
     } catch (_) {
+      final logoFile = File(logoAssetPath);
+      if (await logoFile.exists()) {
+        return pw.MemoryImage(await logoFile.readAsBytes());
+      }
       return null;
     }
   }
