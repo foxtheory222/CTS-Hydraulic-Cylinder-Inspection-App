@@ -1006,6 +1006,15 @@ class _InspectionFormScreenState extends State<InspectionFormScreen> {
               ),
             ),
           const SizedBox(height: 16),
+          TextField(
+            key: const ValueKey('email-recipients-field'),
+            controller: emailController,
+            decoration: const InputDecoration(
+              labelText: 'Email recipients (comma separated)',
+              prefixIcon: Icon(Icons.alternate_email),
+            ),
+          ),
+          const SizedBox(height: 16),
           Wrap(
             spacing: 10,
             runSpacing: 10,
@@ -1050,7 +1059,7 @@ class _InspectionFormScreenState extends State<InspectionFormScreen> {
                   icon: const Icon(Icons.picture_as_pdf_outlined),
                   label: const Text('Generate PDF'),
                 ),
-              if (inspection.generatedPdfPath != null)
+              if (inspection.status != InspectionStatus.draft)
                 FilledButton.icon(
                   key: const ValueKey('share-report-button'),
                   onPressed: () => _shareReport(inspection),
@@ -1286,57 +1295,80 @@ class _InspectionFormScreenState extends State<InspectionFormScreen> {
   }
 
   Future<void> _shareReport(CylinderInspection inspection) async {
-    final path = inspection.generatedPdfPath;
-    if (path == null) return;
-    final defaultSubject =
-        'CTS Hydraulic Cylinder Inspection Report - ${inspection.documentNumber}';
-    final defaultBody =
-        'Hello,\n\nPlease find attached the CTS Hydraulic Cylinder Inspection Report with Failure Analysis.\n\nRegards,\nCTS';
-    final shared = await widget.services.emailShareService.shareReport(
-      inspectionId: inspection.id,
-      pdfPath: path,
-      recipients: emailController.text
-          .split(',')
-          .map((item) => item.trim())
-          .where((item) => item.isNotEmpty)
-          .toList(),
-      subject: defaultSubject,
-      body: defaultBody,
-      markEmailedAfterShare: false,
-    );
-    if (!mounted) return;
-    if (!shared) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Share was not completed.')));
-      return;
-    }
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Mark this inspection as emailed?'),
-        content: const Text(
-          'The PDF was handed off to Android sharing. Mark this inspection as emailed only after you have completed the email/share step.',
+    try {
+      var path = inspection.generatedPdfPath;
+      if (path == null) {
+        await _save(preserveEmailedState: true);
+        final report = await widget.services.pdfService.generate(inspection);
+        await widget.services.repository.recordGeneratedPdfPath(
+          inspection.id,
+          report.path,
+        );
+        path = report.path;
+        inspection.generatedPdfPath = report.path;
+        if (mounted) {
+          setState(() {});
+        }
+      }
+      final defaultSubject =
+          'CTS Hydraulic Cylinder Inspection Report - ${inspection.documentNumber}';
+      final defaultBody =
+          'Hello,\n\nPlease find attached the CTS Hydraulic Cylinder Inspection Report with Failure Analysis.\n\nRegards,\nCTS';
+      final shared = await widget.services.emailShareService.shareReport(
+        inspectionId: inspection.id,
+        pdfPath: path,
+        recipients: emailController.text
+            .split(',')
+            .map((item) => item.trim())
+            .where((item) => item.isNotEmpty)
+            .toList(),
+        subject: defaultSubject,
+        body: defaultBody,
+        markEmailedAfterShare: false,
+      );
+      if (!mounted) return;
+      if (!shared) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Share was not completed.')),
+        );
+        return;
+      }
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Mark this inspection as emailed?'),
+          content: const Text(
+            'The PDF was handed off to Android sharing. Mark this inspection as emailed only after you have completed the email/share step.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Not Yet'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                final emailed = await widget.services.repository.markEmailed(
+                  inspection.id,
+                );
+                if (!context.mounted || !mounted) return;
+                setState(() => this.inspection = emailed);
+                Navigator.of(context).pop();
+              },
+              child: const Text('Mark Emailed'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Not Yet'),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Unable to generate or share the PDF. Please try again.',
           ),
-          FilledButton(
-            onPressed: () async {
-              final emailed = await widget.services.repository.markEmailed(
-                inspection.id,
-              );
-              if (!context.mounted || !mounted) return;
-              setState(() => this.inspection = emailed);
-              Navigator.of(context).pop();
-            },
-            child: const Text('Mark Emailed'),
-          ),
-        ],
-      ),
-    );
+        ),
+      );
+    }
   }
 }
 
