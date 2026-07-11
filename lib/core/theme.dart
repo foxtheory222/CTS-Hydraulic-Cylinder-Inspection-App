@@ -47,6 +47,18 @@ ThemeData buildCtsTheme(Brightness brightness) {
   );
 
   const textTheme = TextTheme(
+    displayLarge: TextStyle(
+      fontFamily: 'PublicSans',
+      fontWeight: FontWeight.w700,
+    ),
+    displayMedium: TextStyle(
+      fontFamily: 'PublicSans',
+      fontWeight: FontWeight.w700,
+    ),
+    displaySmall: TextStyle(
+      fontFamily: 'PublicSans',
+      fontWeight: FontWeight.w700,
+    ),
     headlineLarge: TextStyle(
       fontFamily: 'PublicSans',
       fontWeight: FontWeight.w700,
@@ -94,12 +106,16 @@ ThemeData buildCtsTheme(Brightness brightness) {
       foregroundColor: scheme.onSurface,
       elevation: 0,
       centerTitle: false,
+      titleTextStyle: textTheme.titleLarge?.copyWith(
+        color: scheme.onSurface,
+        fontSize: 20,
+      ),
     ),
     cardTheme: CardThemeData(
       color: dark ? CtsPalette.surface : Colors.white,
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: scheme.outlineVariant),
       ),
       margin: EdgeInsets.zero,
@@ -107,13 +123,13 @@ ThemeData buildCtsTheme(Brightness brightness) {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: dark ? CtsPalette.surfaceAlt : Colors.white,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide(color: scheme.outlineVariant),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: CtsPalette.orange, width: 1.8),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
@@ -124,7 +140,8 @@ ThemeData buildCtsTheme(Brightness brightness) {
         foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
         textStyle: const TextStyle(fontWeight: FontWeight.w700),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        minimumSize: const Size(48, 48),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -133,7 +150,8 @@ ThemeData buildCtsTheme(Brightness brightness) {
         foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
         textStyle: const TextStyle(fontWeight: FontWeight.w700),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        minimumSize: const Size(48, 48),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -142,14 +160,15 @@ ThemeData buildCtsTheme(Brightness brightness) {
         side: BorderSide(color: scheme.outlineVariant),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
         textStyle: const TextStyle(fontWeight: FontWeight.w700),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        minimumSize: const Size(48, 48),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
         minimumSize: const WidgetStatePropertyAll(Size(90, 48)),
         shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       ),
     ),
@@ -158,7 +177,7 @@ ThemeData buildCtsTheme(Brightness brightness) {
       backgroundColor: dark ? CtsPalette.surfaceAlt : const Color(0xFFF0F4F9),
       labelStyle: TextStyle(color: scheme.onSurface),
       side: BorderSide(color: scheme.outlineVariant),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
     ),
   );

@@ -88,6 +88,12 @@ class InspectionRepository {
     return future;
   }
 
+  /// Waits for all queued writes to reach disk.
+  ///
+  /// Text fields save as the operator types, so callers that are about to
+  /// reload a list should flush the queue to avoid briefly showing stale data.
+  Future<void> flushPendingSaves() => _saveChain;
+
   Future<void> _saveInspectionNow(
     CylinderInspection inspection, {
     required bool preserveEmailedState,
@@ -106,10 +112,15 @@ class InspectionRepository {
     inspection.actionItems = _buildActionItems(inspection);
 
     if (!preserveEmailedState &&
-        existing?.status == InspectionStatus.emailed &&
-        inspection.status == InspectionStatus.emailed) {
-      inspection.status = InspectionStatus.complete;
+        existing != null &&
+        existing.status != InspectionStatus.draft) {
+      // Any content change invalidates the prior approval and report. Keeping
+      // an edited record marked Complete/Emailed could send a stale PDF or let
+      // an invalid inspection appear approved.
+      inspection.status = InspectionStatus.draft;
+      inspection.completedAt = null;
       inspection.emailedAt = null;
+      inspection.generatedPdfPath = null;
     }
     final file = _inspectionFile(inspection.id);
     await FileUtils.writeAtomically(
@@ -188,6 +199,12 @@ class InspectionRepository {
   Future<void> recordGeneratedPdfPath(String id, String pdfPath) async {
     final inspection = await getInspection(id);
     if (inspection == null) throw StateError('Inspection not found.');
+    if (inspection.status == InspectionStatus.draft) {
+      throw StateError('Complete the inspection before recording a report.');
+    }
+    if (pdfPath.trim().isEmpty) {
+      throw ArgumentError.value(pdfPath, 'pdfPath', 'A PDF path is required.');
+    }
     inspection.generatedPdfPath = pdfPath;
     await saveInspection(inspection, preserveEmailedState: true);
   }
@@ -195,6 +212,12 @@ class InspectionRepository {
   Future<CylinderInspection> markEmailed(String id) async {
     final inspection = await getInspection(id);
     if (inspection == null) throw StateError('Inspection not found.');
+    if (inspection.status == InspectionStatus.draft) {
+      throw StateError('Complete the inspection before marking it emailed.');
+    }
+    if (inspection.generatedPdfPath?.trim().isEmpty ?? true) {
+      throw StateError('Generate the PDF before marking it emailed.');
+    }
     inspection.status = InspectionStatus.emailed;
     inspection.emailedAt = _clock();
     await saveInspection(inspection, preserveEmailedState: true);

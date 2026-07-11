@@ -48,6 +48,56 @@ void main() {
     },
   );
 
+  test('requires an explicit result for every measurement', () async {
+    final inspection = await repository.createInspection();
+    applyCompleteFixture(inspection);
+
+    final result = validator.validateForCompletion(inspection);
+
+    expect(
+      result.messages,
+      contains(
+        '${inspection.measurements.first.itemLabel} must be measured or marked N/A.',
+      ),
+    );
+
+    for (final measurement in inspection.measurements) {
+      measurement.result = MeasurementResult.notApplicable;
+      measurement.isNA = true;
+      measurement.isNotMeasured = true;
+    }
+    final explicitlySkipped = validator.validateForCompletion(inspection);
+    expect(
+      explicitlySkipped.messages.where(
+        (message) => message.contains('must be measured or marked N/A.'),
+      ),
+      isEmpty,
+    );
+  });
+
+  test('rejects a blank client signature record', () async {
+    final inspection = await createCompleteInspection(repository);
+    inspection.signatures.removeWhere(
+      (signature) => signature.type == SignatureType.client,
+    );
+    inspection.signatures.add(
+      SignatureRecord(
+        inspectionId: inspection.id,
+        type: SignatureType.client,
+        printedName: '',
+        signatureFilePath: '',
+      ),
+    );
+
+    final result = validator.validateForCompletion(inspection);
+
+    expect(result.canComplete, isFalse);
+    expect(
+      result.messages,
+      contains('Client signature or skipped reason is required.'),
+    );
+  });
+
   test(
     'flagged findings require a comment, photo, and critical acknowledgement',
     () async {

@@ -14,7 +14,14 @@ void main() {
     await tester.pumpWidget(
       CtsHydraulicCylinderInspectionApp(services: services),
     );
-    Future<void> pumpApp() => tester.pump(const Duration(milliseconds: 350));
+    Future<void> pumpApp() async {
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 35)),
+      );
+      await tester.pump();
+    }
+
     await pumpApp();
 
     expect(find.text('CTS Hydraulic Cylinder Inspection App'), findsWidgets);
@@ -26,6 +33,9 @@ void main() {
       final end = DateTime.now().add(timeout);
       while (DateTime.now().isBefore(end)) {
         await tester.pump(const Duration(milliseconds: 100));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
         if (finder.evaluate().isNotEmpty) return;
       }
       expect(finder, findsWidgets);
@@ -38,7 +48,7 @@ void main() {
       }
       FocusManager.instance.primaryFocus?.unfocus();
       await pumpApp();
-      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 120));
     }
 
     Future<void> reveal(Finder finder) async {
@@ -268,9 +278,21 @@ void main() {
 
     await tapNav('signatures');
     await enter('signature-name-technician', 'CTS QA Technician');
+    await reveal(find.byKey(const ValueKey('signature-pad-technician')));
+    await tester.drag(
+      find.byKey(const ValueKey('signature-pad-technician')),
+      const Offset(120, 24),
+    );
+    await pumpApp();
     await tapVisible(find.byKey(const ValueKey('signature-save-technician')));
     await enter('signature-name-client', 'QA Client Representative');
     await enter('signature-title-client', 'Customer Representative');
+    await reveal(find.byKey(const ValueKey('signature-pad-client')));
+    await tester.drag(
+      find.byKey(const ValueKey('signature-pad-client')),
+      const Offset(120, -24),
+    );
+    await pumpApp();
     await tapVisible(find.byKey(const ValueKey('signature-save-client')));
 
     await tapNav('review');
@@ -289,10 +311,10 @@ void main() {
 
     await tapVisible(find.byKey(const ValueKey('generate-pdf-button')));
     await pumpUntil(
-      find.textContaining('PDF generated'),
+      find.textContaining('PDF report generated'),
       timeout: const Duration(seconds: 12),
     );
-    expect(find.textContaining('PDF generated'), findsOneWidget);
+    expect(find.textContaining('PDF report generated'), findsOneWidget);
 
     await tapVisible(find.byKey(const ValueKey('share-report-button')));
     await pumpUntil(

@@ -114,7 +114,9 @@ class InspectionValidationService {
     }
 
     final client = inspection.signatureFor(SignatureType.client);
-    if (client == null) {
+    if (client == null ||
+        isBlank(client.printedName) ||
+        isBlank(client.signatureFilePath)) {
       if (!inspection.clientSignatureSkipped ||
           isBlank(inspection.clientSignatureSkipReason)) {
         messages.add('Client signature or skipped reason is required.');

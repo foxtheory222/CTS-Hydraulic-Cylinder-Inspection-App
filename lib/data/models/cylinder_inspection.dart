@@ -481,11 +481,15 @@ class MeasurementObservation {
   bool isNA;
   bool isNotMeasured;
 
-  bool get isSatisfied =>
-      isNA ||
-      isNotMeasured ||
-      result == MeasurementResult.notApplicable ||
-      (measuredValue.trim().isNotEmpty && toleranceSpec.trim().isNotEmpty);
+  bool get isSatisfied {
+    if (result == MeasurementResult.notApplicable) {
+      // The default result is N/A so the UI can represent an unselected row
+      // without adding a nullable migration. It only counts after the operator
+      // explicitly chooses N/A, which sets both flags.
+      return isNA || isNotMeasured;
+    }
+    return measuredValue.trim().isNotEmpty && toleranceSpec.trim().isNotEmpty;
+  }
 
   Map<String, dynamic> toJson() => {
     'inspectionId': inspectionId,

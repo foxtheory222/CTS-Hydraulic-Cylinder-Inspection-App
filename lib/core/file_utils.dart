@@ -14,13 +14,9 @@ class FileUtils {
     await file.parent.create(recursive: true);
     final temp = File('${file.path}.tmp');
     await temp.writeAsString(contents, flush: true);
-    if (await file.exists()) {
-      try {
-        await file.delete();
-      } on FileSystemException {
-        if (await file.exists()) rethrow;
-      }
-    }
+    // The Android/POSIX rename replaces an existing file atomically. Deleting
+    // the destination first creates a crash window where the saved record is
+    // missing, defeating the purpose of this helper.
     await temp.rename(file.path);
   }
 
