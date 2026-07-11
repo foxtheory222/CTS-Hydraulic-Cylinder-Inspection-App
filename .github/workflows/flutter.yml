@@ -95,8 +95,8 @@ jobs:
 
       - name: Build APKs
         run: |
-          flutter build apk --debug
           flutter build apk --release
+          flutter build apk --debug
 
       - name: Run Android release lint
         run: ./android/gradlew -p android lintRelease
