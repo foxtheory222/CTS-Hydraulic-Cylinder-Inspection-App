@@ -60,7 +60,12 @@ jobs:
           emulator-options: >-
             -no-snapshot -no-window -gpu swiftshader_indirect -noaudio
             -no-boot-anim -camera-back none
-          script: flutter test --no-dds --no-pub integration_test/cylinder_app_flow_test.dart -d emulator-5554
+          script: |
+            flutter test --no-pub integration_test/cylinder_app_flow_test.dart -d emulator-5554 || {
+              echo "Integration runner failed once; retrying on the booted emulator."
+              adb wait-for-device
+              flutter test --no-pub integration_test/cylinder_app_flow_test.dart -d emulator-5554
+            }
 
       - name: Upload coverage
         if: always()
