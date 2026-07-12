@@ -86,6 +86,13 @@ void main() {
     Future<void> tapNav(String sectionKey) async {
       await dismissKeyboard();
       final finder = find.byKey(ValueKey('nav-$sectionKey'));
+      await tester.scrollUntilVisible(
+        finder,
+        180,
+        scrollable: find.byKey(const ValueKey('section-nav-list')),
+        maxScrolls: 12,
+      );
+      await pumpUntil(finder);
       await tester.ensureVisible(finder);
       await tester.tap(finder);
       await pumpApp();
