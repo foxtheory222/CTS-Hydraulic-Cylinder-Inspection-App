@@ -197,6 +197,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
               child: ListView(
+                key: const ValueKey('dashboard-list'),
                 children: [
                   LayoutBuilder(
                     builder: (context, constraints) {
@@ -318,6 +319,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           final inspection = inspections[index];
                           return Card(
                             child: ListTile(
+                              key: ValueKey(
+                                'inspection-record-${inspection.id}',
+                              ),
                               contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 16,
                                 vertical: 10,
@@ -1825,6 +1829,10 @@ class _InspectionFormScreenState extends State<InspectionFormScreen> {
       _showFormError('Check the recipient email addresses and try again.');
       return;
     }
+    // The recipient field can retain focus after Android's share handoff.
+    // Explicitly release it so the keyboard cannot cover the confirmation
+    // controls when the app resumes on a compact device.
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() => actionInProgress = true);
     try {
       if (!await _prepareApprovedAction()) return;
@@ -1871,62 +1879,80 @@ class _InspectionFormScreenState extends State<InspectionFormScreen> {
         builder: (dialogContext) => StatefulBuilder(
           builder: (dialogContext, setDialogState) => AlertDialog(
             title: const Text('Mark this inspection as emailed?'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'The PDF was handed off to Android sharing. Mark this inspection as emailed only after you have completed the email/share step.',
-                ),
-                if (markEmailedError != null) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    markEmailedError!,
-                    style: TextStyle(
-                      color: Theme.of(dialogContext).colorScheme.error,
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'The PDF is ready to share. Mark this inspection as emailed only after you have completed the email/share step.',
+                  ),
+                  if (markEmailedError != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      markEmailedError!,
+                      style: TextStyle(
+                        color: Theme.of(dialogContext).colorScheme.error,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Wrap(
+                      alignment: WrapAlignment.end,
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        TextButton(
+                          onPressed: markingEmailed
+                              ? null
+                              : () => Navigator.of(dialogContext).pop(),
+                          child: const Text('Not Yet'),
+                        ),
+                        FilledButton(
+                          key: const ValueKey('mark-emailed-button'),
+                          onPressed: markingEmailed
+                              ? null
+                              : () async {
+                                  setDialogState(() {
+                                    markingEmailed = true;
+                                    markEmailedError = null;
+                                  });
+                                  try {
+                                    final emailed = await widget
+                                        .services
+                                        .repository
+                                        .markEmailed(inspection.id);
+                                    if (!dialogContext.mounted || !mounted) {
+                                      return;
+                                    }
+                                    setState(() => this.inspection = emailed);
+                                    Navigator.of(dialogContext).pop();
+                                  } catch (_) {
+                                    if (!dialogContext.mounted) return;
+                                    setDialogState(() {
+                                      markingEmailed = false;
+                                      markEmailedError =
+                                          'The emailed status could not be saved. Please try again.';
+                                    });
+                                  }
+                                },
+                          child: markingEmailed
+                              ? const SizedBox.square(
+                                  dimension: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text('Mark Emailed'),
+                        ),
+                      ],
                     ),
                   ),
                 ],
-              ],
+              ),
             ),
-            actions: [
-              TextButton(
-                onPressed: markingEmailed
-                    ? null
-                    : () => Navigator.of(dialogContext).pop(),
-                child: const Text('Not Yet'),
-              ),
-              FilledButton(
-                onPressed: markingEmailed
-                    ? null
-                    : () async {
-                        setDialogState(() {
-                          markingEmailed = true;
-                          markEmailedError = null;
-                        });
-                        try {
-                          final emailed = await widget.services.repository
-                              .markEmailed(inspection.id);
-                          if (!dialogContext.mounted || !mounted) return;
-                          setState(() => this.inspection = emailed);
-                          Navigator.of(dialogContext).pop();
-                        } catch (_) {
-                          if (!dialogContext.mounted) return;
-                          setDialogState(() {
-                            markingEmailed = false;
-                            markEmailedError =
-                                'The emailed status could not be saved. Please try again.';
-                          });
-                        }
-                      },
-                child: markingEmailed
-                    ? const SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Mark Emailed'),
-              ),
-            ],
           ),
         ),
       );
