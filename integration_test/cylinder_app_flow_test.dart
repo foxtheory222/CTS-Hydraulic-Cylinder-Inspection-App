@@ -14,7 +14,14 @@ void main() {
     await tester.pumpWidget(
       CtsHydraulicCylinderInspectionApp(services: services),
     );
-    Future<void> pumpApp() => tester.pump(const Duration(milliseconds: 350));
+    Future<void> pumpApp() async {
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 35)),
+      );
+      await tester.pump();
+    }
+
     await pumpApp();
 
     expect(find.text('CTS Hydraulic Cylinder Inspection App'), findsWidgets);
@@ -26,6 +33,9 @@ void main() {
       final end = DateTime.now().add(timeout);
       while (DateTime.now().isBefore(end)) {
         await tester.pump(const Duration(milliseconds: 100));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
         if (finder.evaluate().isNotEmpty) return;
       }
       expect(finder, findsWidgets);
@@ -38,7 +48,7 @@ void main() {
       }
       FocusManager.instance.primaryFocus?.unfocus();
       await pumpApp();
-      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 120));
     }
 
     Future<void> reveal(Finder finder) async {
@@ -76,6 +86,17 @@ void main() {
     Future<void> tapNav(String sectionKey) async {
       await dismissKeyboard();
       final finder = find.byKey(ValueKey('nav-$sectionKey'));
+      final navScrollable = find.descendant(
+        of: find.byKey(const ValueKey('section-nav-list')),
+        matching: find.byType(Scrollable),
+      );
+      await tester.scrollUntilVisible(
+        finder,
+        180,
+        scrollable: navScrollable,
+        maxScrolls: 12,
+      );
+      await pumpUntil(finder);
       await tester.ensureVisible(finder);
       await tester.tap(finder);
       await pumpApp();
@@ -268,9 +289,21 @@ void main() {
 
     await tapNav('signatures');
     await enter('signature-name-technician', 'CTS QA Technician');
+    await reveal(find.byKey(const ValueKey('signature-pad-technician')));
+    await tester.drag(
+      find.byKey(const ValueKey('signature-pad-technician')),
+      const Offset(120, 24),
+    );
+    await pumpApp();
     await tapVisible(find.byKey(const ValueKey('signature-save-technician')));
     await enter('signature-name-client', 'QA Client Representative');
     await enter('signature-title-client', 'Customer Representative');
+    await reveal(find.byKey(const ValueKey('signature-pad-client')));
+    await tester.drag(
+      find.byKey(const ValueKey('signature-pad-client')),
+      const Offset(120, -24),
+    );
+    await pumpApp();
     await tapVisible(find.byKey(const ValueKey('signature-save-client')));
 
     await tapNav('review');
@@ -289,18 +322,17 @@ void main() {
 
     await tapVisible(find.byKey(const ValueKey('generate-pdf-button')));
     await pumpUntil(
-      find.textContaining('PDF generated'),
+      find.textContaining('PDF report generated'),
       timeout: const Duration(seconds: 12),
     );
-    expect(find.textContaining('PDF generated'), findsOneWidget);
+    expect(find.textContaining('PDF report generated'), findsOneWidget);
 
     await tapVisible(find.byKey(const ValueKey('share-report-button')));
     await pumpUntil(
-      find.text('Mark Emailed'),
+      find.byKey(const ValueKey('mark-emailed-button')),
       timeout: const Duration(seconds: 8),
     );
-    await tester.tap(find.text('Mark Emailed'));
-    await pumpApp();
+    await tapVisible(find.byKey(const ValueKey('mark-emailed-button')));
     await pumpUntil(
       find.text('Status: Emailed'),
       timeout: const Duration(seconds: 8),
@@ -308,15 +340,60 @@ void main() {
     expect(find.text('Status: Emailed'), findsWidgets);
 
     await tester.tap(find.byTooltip('Back'));
-    await pumpApp();
+    await pumpUntil(find.byKey(const ValueKey('dashboard-search')));
     await tester.enterText(
       find.byKey(const ValueKey('dashboard-search')),
       'CYL-SN-QA-001',
     );
-    await pumpApp();
+    final duplicateButton = find.byKey(
+      const ValueKey('duplicate-first-inspection'),
+    );
+    final searchDeadline = DateTime.now().add(const Duration(seconds: 10));
+    while (DateTime.now().isBefore(searchDeadline)) {
+      await pumpApp();
+      if (tester.widget<OutlinedButton>(duplicateButton).onPressed != null) {
+        break;
+      }
+    }
+    expect(
+      tester.widget<OutlinedButton>(duplicateButton).onPressed,
+      isNotNull,
+      reason: 'The persisted cylinder must be returned by serial search.',
+    );
+    final persistedBeforeDuplicate = await services.repository
+        .listInspections();
+    expect(persistedBeforeDuplicate, hasLength(1));
+    expect(
+      persistedBeforeDuplicate.single.cylinderSerialNumber,
+      'CYL-SN-QA-001',
+    );
+    await dismissKeyboard();
+    final savedRecord = find.byKey(
+      ValueKey('inspection-record-${persistedBeforeDuplicate.single.id}'),
+    );
+    final dashboardScrollable = find
+        .descendant(
+          of: find.byKey(const ValueKey('dashboard-list')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      savedRecord,
+      260,
+      scrollable: dashboardScrollable,
+      maxScrolls: 20,
+    );
+    await pumpUntil(savedRecord);
     expect(find.textContaining('CYL-QA-001'), findsWidgets);
 
-    await tapVisible(find.byKey(const ValueKey('duplicate-first-inspection')));
+    await tester.scrollUntilVisible(
+      duplicateButton,
+      -260,
+      scrollable: dashboardScrollable,
+      maxScrolls: 20,
+    );
+    await tester.tap(duplicateButton);
+    await pumpApp();
     await pumpUntil(
       find.textContaining('Duplicate created'),
       timeout: const Duration(seconds: 8),

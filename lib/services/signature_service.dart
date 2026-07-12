@@ -21,6 +21,20 @@ class SignatureService {
     required String titlePosition,
     required List<int> bytes,
   }) async {
+    if (printedName.trim().isEmpty) {
+      throw ArgumentError.value(
+        printedName,
+        'printedName',
+        'A printed name is required.',
+      );
+    }
+    if (bytes.isEmpty) {
+      throw ArgumentError.value(
+        bytes,
+        'bytes',
+        'A drawn signature is required.',
+      );
+    }
     final id = const Uuid().v4();
     final folder = Directory(
       '${_rootDirectory.path}/inspections/${inspection.id}/signatures',
@@ -32,8 +46,8 @@ class SignatureService {
       id: id,
       inspectionId: inspection.id,
       type: type,
-      printedName: printedName,
-      titlePosition: titlePosition,
+      printedName: printedName.trim(),
+      titlePosition: titlePosition.trim(),
       signatureFilePath: file.path,
       signedAt: _clock(),
     );

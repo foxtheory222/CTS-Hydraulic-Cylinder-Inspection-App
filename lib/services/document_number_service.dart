@@ -13,13 +13,25 @@ class DocumentNumberService {
 
   final Directory _rootDirectory;
   final DateTime Function() _clock;
+  Future<void> _counterChain = Future<void>.value();
 
   File get _counterFile => FileUtils.joinPath(
     _rootDirectory.path,
     'indexes/document_counter.json',
   ).let(File.new);
 
-  Future<String> nextNumber() async {
+  Future<String> nextNumber() {
+    // Serialize the read-modify-write cycle so rapid taps or concurrent callers
+    // cannot receive the same document number.
+    final result = _counterChain.then((_) => _nextNumberNow());
+    _counterChain = result.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace stackTrace) {},
+    );
+    return result;
+  }
+
+  Future<String> _nextNumberNow() async {
     final dateKey = DateTimeUtils.documentDateKey(_clock());
     final counters = await _readCounters();
     final next = (counters[dateKey] ?? 0) + 1;

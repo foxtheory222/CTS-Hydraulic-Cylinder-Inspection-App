@@ -45,10 +45,29 @@ void main() {
       await restarted.saveInspection(reloaded);
       final edited = await restarted.getInspection(inspection.id);
 
-      expect(edited!.status, InspectionStatus.complete);
+      expect(edited!.status, InspectionStatus.draft);
+      expect(edited.completedAt, isNull);
       expect(edited.emailedAt, isNull);
+      expect(edited.generatedPdfPath, isNull);
     },
   );
+
+  test('flushes queued field saves before a dashboard reload', () async {
+    final inspection = await repository.createInspection();
+    inspection.clientName = 'First value';
+    final firstSave = repository.saveInspection(inspection);
+    inspection.clientName = 'Final value';
+    final finalSave = repository.saveInspection(inspection);
+
+    await repository.flushPendingSaves();
+
+    await firstSave;
+    await finalSave;
+    expect(
+      (await repository.getInspection(inspection.id))!.clientName,
+      'Final value',
+    );
+  });
 
   test(
     'searches saved inspections by work order, serial, document, technician',
@@ -89,6 +108,29 @@ void main() {
       expect(duplicate.generatedPdfPath, isNull);
       expect(duplicate.emailedAt, isNull);
       expect(duplicate.completedAt, isNull);
+    },
+  );
+
+  test('rejects report and emailed state transitions from a draft', () async {
+    final draft = await repository.createInspection();
+
+    await expectLater(
+      repository.recordGeneratedPdfPath(draft.id, '/tmp/draft.pdf'),
+      throwsStateError,
+    );
+    await expectLater(repository.markEmailed(draft.id), throwsStateError);
+  });
+
+  test(
+    'requires a generated report before marking complete work emailed',
+    () async {
+      final inspection = await createCompleteInspection(repository);
+      await repository.markComplete(inspection.id);
+
+      await expectLater(
+        repository.markEmailed(inspection.id),
+        throwsStateError,
+      );
     },
   );
 }
