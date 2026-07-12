@@ -93,13 +93,14 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build APKs
-        run: |
-          flutter build apk --release
-          flutter build apk --debug
+      - name: Build release APK
+        run: flutter build apk --release
 
       - name: Run Android release lint
-        run: ./android/gradlew -p android lintRelease
+        run: ./android/gradlew -p android lintRelease --no-daemon
+
+      - name: Build debug APK
+        run: flutter build apk --debug
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4
